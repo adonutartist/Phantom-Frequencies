@@ -2,13 +2,25 @@ const ROWS = 24;
 const COL = 0.08;
 const LOW = 2000;
 const HIGH = 5500;
+const stations = [
+    { id: "hello", freq: 91.3, text: "HELLO" },
+    { id: "i-see-you", freq: 99.9, text: "I SEE YOU" },
+    { id: "merry-xmas", freq: 104.7, text: "MERRY XMAS" }
+];
 const screen = document.getElementById("screen");
 const g = screen.getContext("2d");
 const powerButton = document.getElementById("power");
+const dial = document.getElementById("dial");
+const freqReadout = document.getElementById("freqReadout");
+const signalMeter = document.getElementById("signal");
 let ctx;
 let analyser;
-let source;
-let audioBuffer;
+let master;
+let signalGain;
+let noiseGain;
+let signalSource;
+let noiseSource;
+let currentStation = null;
 let animationFrame = null;
 let lastFrame = 0;
 let pixelAccumulator = 0;
@@ -49,12 +61,79 @@ function textToBuffer(ctx, text) {
     return buf;
 }
 
-function startAudio() {
-    source = ctx.createBufferSource();
-    source.buffer = audioBuffer;
-    source.loop = true;
-    source.connect(analyser);
-    source.start();
+function createNoiseBuffer() {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+}
+
+function startNoise() {
+    noiseSource = ctx.createBufferSource();
+    noiseSource.buffer = createNoiseBuffer();
+    noiseSource.loop = true;
+    noiseSource.connect(noiseGain);
+    noiseSource.start();
+}
+
+function startSignal(station) {
+    if (signalSource) {
+        signalSource.stop();
+        signalSource.disconnect();
+    }
+    signalSource = ctx.createBufferSource();
+    signalSource.buffer = textToBuffer(ctx, station.text);
+    signalSource.loop = true;
+    signalSource.connect(signalGain);
+    signalSource.start();
+}
+
+function createAudio() {
+    ctx = new AudioContext();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    analyser.smoothingTimeConstant = 0;
+    analyser.minDecibels = -80;
+    analyser.maxDecibels = -20;
+    signalGain = ctx.createGain();
+    noiseGain = ctx.createGain();
+    master = ctx.createGain();
+    master.gain.value = 0.5;
+    signalGain.connect(analyser);
+    noiseGain.connect(analyser);
+    analyser.connect(master);
+    master.connect(ctx.destination);
+    startNoise();
+    currentStation = null;
+    updateTuning();
+}
+
+function updateTuning() {
+    const frequency = Number(dial.value);
+    freqReadout.textContent = `${frequency.toFixed(1)} MHz`;
+    let nearest = null;
+    let nearestDistance = Infinity;
+    for (const station of stations) {
+        const distance = Math.abs(frequency - station.freq);
+
+        if (distance <= nearestDistance) {
+            nearest = station;
+            nearestDistance = distance;
+        }
+    }
+    const s = Math.max(0, 1 - nearestDistance / 1.2);
+    signalMeter.value = s;
+    if (ctx) {
+        const now = ctx.currentTime;
+        signalGain.gain.setTargetAtTime(s * s, now, 0.05);
+        noiseGain.gain.setTargetAtTime(0.015 + 0.2 * (1 - s), now, 0.05);
+        if (!currentStation || currentStation.id !== nearest.id) {
+            startSignal(nearest);
+        }
+    }
+    currentStation = nearest;
 }
 
 function drawSpectrogram(timestamp) {
@@ -100,18 +179,7 @@ function drawSpectrogram(timestamp) {
 
 async function togglePower() {
     if (!ctx) {
-        ctx = new AudioContext();
-        analyser = ctx.createAnalyser();
-        analyser.fftSize = 2048;
-        analyser.smoothingTimeConstant = 0;
-        analyser.minDecibels = -80;
-        analyser.maxDecibels = -20;
-        const master = ctx.createGain();
-        master.gain.value = 0.5;
-        analyser.connect(master);
-        master.connect(ctx.destination);
-        audioBuffer = textToBuffer(ctx, "HELLO");
-        startAudio();
+        createAudio();
     }
     if (ctx.state === "running") {
         await ctx.suspend();
@@ -123,13 +191,12 @@ async function togglePower() {
         powerButton.textContent = "POWER";
     } else {
         await ctx.resume();
-        if (source) {
-            source.stop();
-        }
-        startAudio();
         powerButton.textContent = "POWER OFF";
         animationFrame = requestAnimationFrame(drawSpectrogram);
     }
 }
 
+dial.addEventListener("input", updateTuning);
 powerButton.addEventListener("click", togglePower);
+
+updateTuning();
