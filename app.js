@@ -266,17 +266,21 @@ function updateTuning() {
     updateLock(nearest, nearestDistance);
 }
 
+
 function getPanelFrequency(panel, position) {
+    const displayLow = 200;
+    const displayHigh = 8000;
+    const curvedPosition = Math.pow(position, 2.4);
     if (panel === 0) {
-        const minMel = 2595 * Math.log10(1 + LOW / 700);
-        const maxMel = 2595 * Math.log10(1 + HIGH / 700);
-        const mel = maxMel - position * (maxMel - minMel);
+        const minMel = 2595 * Math.log10(1 + displayLow / 700);
+        const maxMel = 2595 * Math.log10(1 + displayHigh / 700);
+        const mel = maxMel - curvedPosition * (maxMel - minMel);
         return 700 * (Math.pow(10, mel / 2595) - 1);
     }
     if (panel === 1) {
-        return HIGH * Math.pow(LOW / HIGH, position);
+        return displayHigh * Math.pow(displayLow / displayHigh, Math.pow(position, 1.5));
     }
-    return HIGH - position * (HIGH - LOW);
+    return displayHigh - position * (displayHigh - displayLow);
 }
 
 function getBlurredValue(data, bin, radius) {
@@ -284,7 +288,7 @@ function getBlurredValue(data, bin, radius) {
     let weightTotal = 0;
     for (let offset = -radius; offset <= radius; offset++) {
         const index = Math.max(0, Math.min(data.length - 1, bin + offset));
-        const weight = radius + 1 - Math.abs(offset);
+        const weight = Math.exp(-(offset * offset) / (2 * Math.max(1, radius * radius / 4)));
         total += data[index] * weight;
         weightTotal += weight;
     }
@@ -293,14 +297,15 @@ function getBlurredValue(data, bin, radius) {
 
 function getSpectrogramColor(value) {
     const stops = [
-        [0, 16, 13, 8],
-        [0.2, 65, 39, 22],
-        [0.45, 139, 65, 32],
-        [0.7, 205, 119, 49],
-        [0.88, 235, 174, 83],
-        [1, 255, 232, 174]
+        [0, 12, 8, 15],
+        [0.12, 48, 20, 29],
+        [0.28, 104, 35, 39],
+        [0.45, 165, 55, 39],
+        [0.62, 211, 103, 43],
+        [0.8, 239, 163, 75],
+        [0.94, 255, 211, 130],
+        [1, 255, 242, 196]
     ];
-
     for (let i = 1; i < stops.length; i++) {
         if (value <= stops[i][0]) {
             const a = stops[i - 1];
@@ -313,8 +318,7 @@ function getSpectrogramColor(value) {
             ];
         }
     }
-
-    return [255, 232, 174];
+    return [255, 242, 196];
 }
 
 function drawSpectrogramGuides() {
@@ -388,11 +392,11 @@ function drawSpectrogram(timestamp) {
             for (let panel = 0; panel < 3; panel++) {
                 for (let y = 0; y < plotHeight; y++) {
                     const verticalPosition = y / (plotHeight - 1);
-                    const position = Math.pow(verticalPosition, 1.8);
-                    const frequency = getPanelFrequency(panel, position);
+                    const frequency = getPanelFrequency(panel, verticalPosition);
                     const bin = Math.round(frequency * analyser.fftSize / ctx.sampleRate);
-                    const blurRadius = Math.round((1 - verticalPosition) * 7);
-                    const value = getBlurredValue(data, bin, blurRadius);
+                    const blurRadius = Math.round(2 + Math.pow(1 - verticalPosition, 2) * 55);
+                    const rawValue = getBlurredValue(data, bin, blurRadius);
+                    const value = Math.min(1, Math.pow(rawValue, 0.7));
                     const color = getSpectrogramColor(value);
                     g.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
                     g.fillRect(x, panel * panelHeight + y, 1, 1);
