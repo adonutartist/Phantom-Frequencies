@@ -268,17 +268,16 @@ function updateTuning() {
 
 
 function getPanelFrequency(panel, position) {
-    const displayLow = 200;
-    const displayHigh = 8000;
-    const curvedPosition = Math.pow(position, 2.4);
+    const displayLow = 2000;
+    const displayHigh = 5500;
     if (panel === 0) {
         const minMel = 2595 * Math.log10(1 + displayLow / 700);
         const maxMel = 2595 * Math.log10(1 + displayHigh / 700);
-        const mel = maxMel - curvedPosition * (maxMel - minMel);
+        const mel = maxMel - position * (maxMel - minMel);
         return 700 * (Math.pow(10, mel / 2595) - 1);
     }
     if (panel === 1) {
-        return displayHigh * Math.pow(displayLow / displayHigh, Math.pow(position, 1.5));
+        return displayHigh * Math.pow(displayLow / displayHigh, position);
     }
     return displayHigh - position * (displayHigh - displayLow);
 }
