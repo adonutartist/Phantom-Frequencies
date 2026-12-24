@@ -281,23 +281,18 @@ body::after {
 h1 {
     text-align: center;
 }
-.speakerRow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    width: 100%;
-}
-#frequencyScale {
-    flex: 1;
-    min-width: 0;
-}
 .speaker {
-    flex: 0 0 112px;
-    width: 112px;
-    height: 112px;
+    position: absolute;
+    top: 600px;
+    width: 350px;
+    height: 350px;
     background: transparent;
     border: none;
-    position: static;
     transform: none;
+}
+#leftSpeaker {
+    left: max(12px, calc(50% - 900px));
+}
+#rightSpeaker {
+    right: max(12px, calc(50% - 900px));
 }

@@ -306,7 +306,6 @@ function updateTuning() {
     updateLock(nearest, nearestDistance);
 }
 
-
 function getPanelFrequency(panel, position) {
     const displayLow = 2000;
     const displayHigh = 5500;
@@ -404,54 +403,74 @@ function drawSpectrogramGuides() {
 function drawSpeaker(canvas, speakerContext, data, time, side) {
     const size = canvas.width;
     const center = size / 2;
-    const radius = 48;
+    const outerRadius = size * 0.46;
+    const innerRadius = size * 0.28;
+    const rings = 28;
+    const points = 240;
     speakerContext.clearRect(0, 0, size, size);
     speakerContext.save();
     speakerContext.translate(center, center);
-    speakerContext.strokeStyle = "#59452b";
-    speakerContext.lineWidth = 2;
+    const glow = speakerContext.createRadialGradient(0, 0, innerRadius, 0, 0, outerRadius);
+    glow.addColorStop(0, "rgba(224, 173, 90, 0.12)");
+    glow.addColorStop(0.55, "rgba(165, 120, 66, 0.07)");
+    glow.addColorStop(1, "rgba(16, 13, 8, 0)");
+    speakerContext.fillStyle = glow;
     speakerContext.beginPath();
-    speakerContext.arc(0, 0, radius, 0, Math.PI * 2);
-    speakerContext.stroke();
-    speakerContext.strokeStyle = "#a07842";
-    speakerContext.lineWidth = 1;
-    speakerContext.beginPath();
-    speakerContext.arc(0, 0, radius - 4, 0, Math.PI * 2);
-    speakerContext.stroke();
-    const bars = 64;
-    for (let i = 0; i < bars; i++) {
-        const angle = (i / bars) * Math.PI * 2;
-        const bin = Math.floor(3 + i / bars * 300);
-        const value = data ? data[bin] / 255 : 0;
-        const amplitude = Math.pow(value, 0.8);
-        const idle = Math.sin(time / 500 + i * 0.2) * 1.5;
-        const length = 3 + amplitude * 19 + idle;
-        const inner = 27;
-        const outer = inner + length;
-        speakerContext.strokeStyle = `rgba(224, 173, 90, ${0.35 + amplitude * 0.65})`;
-        speakerContext.lineWidth = 1.5;
+    speakerContext.arc(0, 0, outerRadius, 0, Math.PI * 2);
+    speakerContext.fill();
+    for (let ring = 0; ring < rings; ring++) {
+        const baseRadius = innerRadius + 3 + ring * (outerRadius - innerRadius - 3) / rings;
+        const fade = 1 - ring / rings;
         speakerContext.beginPath();
-        speakerContext.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
-        speakerContext.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+        for (let i = 0; i <= points; i++) {
+            const angle = i / points * Math.PI * 2;
+            const bin = Math.min(data ? data.length - 1 : 0, 2 + Math.floor(i / points * 90));
+            const audio = data ? data[bin] / 255 : 0;
+            const petals =
+                Math.sin(angle * 5 + time / 850 + side * 0.2) * 0.55 +
+                Math.sin(angle * 3 - time / 1100) * 0.2;
+            const movement = petals * 5 + audio * 9;
+            const radius = baseRadius + movement * fade + Math.sin(angle * 2 + time / 700) * 1.5;
+            const x = Math.cos(angle) * radius;
+            const y = Math.sin(angle) * radius;
+            if (i === 0) {
+                speakerContext.moveTo(x, y);
+            } else {
+                speakerContext.lineTo(x, y);
+            }
+        }
+        speakerContext.closePath();
+        speakerContext.strokeStyle = `rgba(224, 173, 90, ${0.12 + fade * 0.48})`;
+        speakerContext.lineWidth = 0.8;
+        speakerContext.shadowColor = "#c58b45";
+        speakerContext.shadowBlur = 3 + audioGlow(data);
         speakerContext.stroke();
     }
-    speakerContext.fillStyle = "#211a10";
-    speakerContext.strokeStyle = "#a07842";
-    speakerContext.lineWidth = 2;
+    speakerContext.shadowBlur = 0;
+    speakerContext.fillStyle = "#100d08";
     speakerContext.beginPath();
-    speakerContext.arc(0, 0, 25, 0, Math.PI * 2);
+    speakerContext.arc(0, 0, innerRadius - 2, 0, Math.PI * 2);
     speakerContext.fill();
+    speakerContext.strokeStyle = "#e0ad5a";
+    speakerContext.lineWidth = 1.5;
+    speakerContext.beginPath();
+    speakerContext.arc(0, 0, innerRadius - 2, 0, Math.PI * 2);
     speakerContext.stroke();
-    speakerContext.strokeStyle = "rgba(224, 173, 90, 0.45)";
+    speakerContext.strokeStyle = "rgba(224, 173, 90, 0.4)";
     speakerContext.lineWidth = 1;
     speakerContext.beginPath();
-    speakerContext.arc(0, 0, 19, 0, Math.PI * 2);
+    speakerContext.arc(0, 0, innerRadius - 6, 0, Math.PI * 2);
     speakerContext.stroke();
-    speakerContext.fillStyle = "#59452b";
-    speakerContext.beginPath();
-    speakerContext.arc(0, 0, 5, 0, Math.PI * 2);
-    speakerContext.fill();
     speakerContext.restore();
+}
+
+function audioGlow(data) {
+    if (!data) return 0;
+    let total = 0;
+    for (let i = 0; i < 40; i++) {
+        total += data[i];
+    }
+    return Math.min(8, total / 40 / 255 * 8);
 }
 
 function drawSpectrogram(timestamp) {

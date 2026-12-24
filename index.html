@@ -19,14 +19,10 @@
             <canvas id="screen" width="900" height="480"></canvas>
             <section class="controls">
                 <div id="freqReadout">95.0 MHz</div>
-                <div class="speakerRow">
-                    <canvas class="speaker" id="leftSpeaker" width="120" height="120"></canvas>
-                    <div id="frequencyScale">
-                        <div id="scaleTicks"></div>
-                        <input type="range" id="dial" min="87.5" max="108" step="0.1" value="95">
-                        <div id="scaleLabels"></div>
-                    </div>
-                    <canvas class="speaker" id="rightSpeaker" width="120" height="120"></canvas>
+                <div id="frequencyScale">
+                    <div id="scaleTicks"></div>
+                    <input type="range" id="dial" min="87.5" max="108" step="0.1" value="95">
+                    <div id="scaleLabels"></div>
                 </div>
                 <label for="signal">Signal Strength</label>
                 <meter id="signal" min="0" max="1" value="0"></meter>
@@ -53,6 +49,8 @@
                 </dialog>
             </section>
         </main>
+        <canvas class="speaker" id="leftSpeaker" width="180" height="180"></canvas>
+        <canvas class="speaker" id="rightSpeaker" width="180" height="180"></canvas>
     </div>
     <div id="specsOverlay">
         <button id="wearSpecs">WEAR SPECS</button>
