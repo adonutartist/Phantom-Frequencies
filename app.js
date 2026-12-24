@@ -20,7 +20,8 @@ const HIGH = 5500;
 const stations = [
     { id: "hello", freq: 91.3, text: "HELLO" },
     { id: "i-see-you", freq: 99.9, text: "I SEE YOU" },
-    { id: "merry-xmas", freq: 104.7, text: "MERRY XMAS" }
+    { id: "merry-xmas", freq: 104.7, text: "MERRY XMAS" },
+    { id: "music", freq: 106.7, song: true }
 ];
 const screen = document.getElementById("screen");
 const g = screen.getContext("2d");
@@ -61,6 +62,7 @@ let master;
 let signalGain;
 let noiseGain;
 let signalSource;
+let musicBuffer = null;
 let noiseSource;
 let currentStation = null;
 let animationFrame = null;
@@ -156,6 +158,11 @@ function markStationFound(station) {
 }
 
 function updateLock(station, distance) {
+    if (station.song) {
+        clearLockTimer();
+        lockStatus.textContent = "MUSIC SIGNAL";
+        return;
+    }
     if (!ctx || ctx.state !== "running" || distance >= 0.15) {
         clearLockTimer();
         lockStatus.textContent = "SEARCHING...";
@@ -245,10 +252,18 @@ function startSignal(station) {
     if (signalSource) {
         signalSource.stop();
         signalSource.disconnect();
+        signalSource = null;
     }
-    signalSource = ctx.createBufferSource();
-    signalSource.buffer = textToBuffer(ctx, station.text);
-    signalSource.loop = true;
+    if (station.song) {
+        if (!musicBuffer) return;
+        signalSource = ctx.createBufferSource();
+        signalSource.buffer = musicBuffer;
+        signalSource.loop = true;
+    } else {
+        signalSource = ctx.createBufferSource();
+        signalSource.buffer = textToBuffer(ctx, station.text);
+        signalSource.loop = true;
+    }
     signalSource.connect(signalGain);
     signalSource.start();
 }
@@ -278,6 +293,19 @@ function createAudio() {
     startNoise();
     currentStation = null;
     updateTuning();
+    fetch("Calming%20Music.mp3")
+        .then(response => {
+            if (!response.ok) throw new Error("Music failed to load");
+            return response.arrayBuffer();
+        })
+        .then(buffer => ctx.decodeAudioData(buffer))
+        .then(buffer => {
+            musicBuffer = buffer;
+            if (currentStation?.id === "music" && ctx.state === "running") {
+                startSignal(currentStation);
+            }
+        })
+        .catch(error => console.error(error));
 }
 
 function updateTuning() {
