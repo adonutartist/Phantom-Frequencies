@@ -435,30 +435,49 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
     const innerRadius = size * 0.28;
     const rings = 28;
     const points = 240;
-    const audio = getSpeakerLevel(data);
+    const music = currentStation?.song === true;
+    const bass = getSpeakerBandLevel(data, 45, 250);
+    const mids = getSpeakerBandLevel(data, 250, 2500);
+    const treble = getSpeakerBandLevel(data, 2500, 10000);
+    const volume = getSpeakerBandLevel(data, 45, 12000);
     speakerContext.clearRect(0, 0, size, size);
     speakerContext.save();
     speakerContext.translate(center, center);
     const glow = speakerContext.createRadialGradient(0, 0, innerRadius, 0, 0, outerRadius);
-    glow.addColorStop(0, "rgba(224, 173, 90, 0.12)");
-    glow.addColorStop(0.55, "rgba(165, 120, 66, 0.07)");
+    glow.addColorStop(0, `rgba(224, 173, 90, ${0.08 + volume * 0.2})`);
+    glow.addColorStop(0.55, `rgba(165, 120, 66, ${0.05 + volume * 0.12})`);
     glow.addColorStop(1, "rgba(16, 13, 8, 0)");
     speakerContext.fillStyle = glow;
     speakerContext.beginPath();
     speakerContext.arc(0, 0, outerRadius, 0, Math.PI * 2);
     speakerContext.fill();
     for (let ring = 0; ring < rings; ring++) {
+        const ringPosition = ring / (rings - 1);
         const baseRadius = innerRadius + 3 + ring * (outerRadius - innerRadius - 3) / rings;
         const fade = 1 - ring / rings;
+        const bassWeight = Math.pow(ringPosition, 2);
+        const midWeight = Math.max(0, 1 - Math.abs(ringPosition - 0.5) * 2);
+        const trebleWeight = Math.pow(1 - ringPosition, 2);
         speakerContext.beginPath();
         for (let i = 0; i <= points; i++) {
             const angle = i / points * Math.PI * 2;
+            const frequency = 45 * Math.pow(12000 / 45, i / points);
+            const spectrum = getSpeakerFrequency(data, frequency);
             const petals =
                 Math.sin(angle * 5 + time / 850 + side * 0.2) * 0.55 +
                 Math.sin(angle * 3 - time / 1100) * 0.2;
             const local = 0.65 + 0.35 * Math.sin(angle * 7 + time / 300);
-            const movement = petals * (5 + audio * 18 * local) + audio * 4 * local;
-            const radius = baseRadius + movement * fade + Math.sin(angle * 2 + time / 700) * 1.5;
+            const bandMovement = music
+                ? bass * bassWeight * 18 +
+                  mids * midWeight * 13 +
+                  treble * trebleWeight * 10
+                : 0;
+            const movement = petals * (5 + spectrum * 20 * local + bandMovement) +
+                spectrum * 5 * local +
+                bandMovement * 0.45;
+            const radius = baseRadius +
+                movement * fade +
+                Math.sin(angle * 2 + time / 700) * 1.5;
             const x = Math.cos(angle) * radius;
             const y = Math.sin(angle) * radius;
             if (i === 0) {
@@ -471,7 +490,7 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
         speakerContext.strokeStyle = `rgba(224, 173, 90, ${0.12 + fade * 0.48})`;
         speakerContext.lineWidth = 0.8;
         speakerContext.shadowColor = "#c58b45";
-        speakerContext.shadowBlur = 3 + audioGlow(data);
+        speakerContext.shadowBlur = 3 + volume * 10;
         speakerContext.stroke();
     }
     speakerContext.shadowBlur = 0;
@@ -492,20 +511,35 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
     speakerContext.restore();
 }
 
-function getSpeakerLevel(data) {
+function getSpeakerFrequency(data, frequency) {
     if (!data || !speakerAnalyser || !ctx) return 0;
-    const start = Math.floor(LOW * speakerAnalyser.fftSize / ctx.sampleRate);
-    const end = Math.ceil(HIGH * speakerAnalyser.fftSize / ctx.sampleRate);
-    let peak = 0;
-    for (let i = start; i <= end; i++) {
-        peak = Math.max(peak, data[i]);
+    const bin = Math.round(frequency * speakerAnalyser.fftSize / ctx.sampleRate);
+    let total = 0;
+    let count = 0;
+    for (let offset = -2; offset <= 2; offset++) {
+        const index = bin + offset;
+        if (index < 0 || index >= data.length) continue;
+        total += data[index];
+        count++;
     }
-    return Math.min(1, Math.max(0, (peak - 20) / 180));
+    const average = count ? total / count : 0;
+    return Math.max(0, Math.min(1, (average - 18) / 170));
 }
 
-function audioGlow(data) {
-    return getSpeakerLevel(data) * 8;
+function getSpeakerBandLevel(data, low, high) {
+    if (!data || !speakerAnalyser || !ctx) return 0;
+    const start = Math.max(0, Math.floor(low * speakerAnalyser.fftSize / ctx.sampleRate));
+    const end = Math.min(data.length - 1, Math.ceil(high * speakerAnalyser.fftSize / ctx.sampleRate));
+    let total = 0;
+    let count = 0;
+    for (let i = start; i <= end; i++) {
+        total += data[i];
+        count++;
+    }
+    const average = count ? total / count : 0;
+    return Math.max(0, Math.min(1, (average - 22) / 150));
 }
+
 
 function drawSpectrogram(timestamp) {
     if (!ctx || ctx.state !== "running") {

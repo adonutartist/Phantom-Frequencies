@@ -296,3 +296,11 @@ h1 {
 #rightSpeaker {
     right: max(12px, calc(50% - 900px));
 }
+#musicStation {
+    margin-top: 8px;
+    color: #c58b45;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-align: center;
+    opacity: 0.8;
+}
