@@ -223,7 +223,7 @@ function startSignal(station) {
 function createAudio() {
     ctx = new AudioContext();
     analyser = ctx.createAnalyser();
-    analyser.fftSize = 2048;
+    analyser.fftSize = 4096;
     analyser.smoothingTimeConstant = 0;
     analyser.minDecibels = -80;
     analyser.maxDecibels = -20;
@@ -266,6 +266,94 @@ function updateTuning() {
     updateLock(nearest, nearestDistance);
 }
 
+
+function getPanelFrequency(panel, position) {
+    if (panel === 0) {
+        const minMel = 2595 * Math.log10(1 + LOW / 700);
+        const maxMel = 2595 * Math.log10(1 + HIGH / 700);
+        const mel = maxMel - position * (maxMel - minMel);
+        return 700 * (Math.pow(10, mel / 2595) - 1);
+    }
+    if (panel === 1) {
+        return HIGH * Math.pow(LOW / HIGH, position);
+    }
+    return HIGH - position * (HIGH - LOW);
+}
+
+function getSpectrogramColor(value) {
+    const stops = [
+        [0, 16, 13, 8],
+        [0.2, 65, 39, 22],
+        [0.45, 139, 65, 32],
+        [0.7, 205, 119, 49],
+        [0.88, 235, 174, 83],
+        [1, 255, 232, 174]
+    ];
+
+    for (let i = 1; i < stops.length; i++) {
+        if (value <= stops[i][0]) {
+            const a = stops[i - 1];
+            const b = stops[i];
+            const t = (value - a[0]) / (b[0] - a[0]);
+            return [
+                Math.round(a[1] + (b[1] - a[1]) * t),
+                Math.round(a[2] + (b[2] - a[2]) * t),
+                Math.round(a[3] + (b[3] - a[3]) * t)
+            ];
+        }
+    }
+
+    return [255, 232, 174];
+}
+
+function drawSpectrogramGuides() {
+    const panelHeight = screen.height / 3;
+    const labelWidth = 52;
+
+    g.fillStyle = "#100d08";
+    g.fillRect(0, 0, labelWidth, screen.height);
+
+    const names = ["MEL", "LOG", "LINEAR"];
+
+    for (let panel = 0; panel < 3; panel++) {
+        const top = panel * panelHeight;
+
+        g.fillStyle = "#e0ad5a";
+        g.font = "bold 13px monospace";
+        g.fillText(names[panel], 6, top + 17);
+
+        g.fillStyle = "#d6c39a";
+        g.font = "11px monospace";
+        g.fillText("5.5k", 6, top + 35);
+        g.fillText("3.7k", 6, top + panelHeight / 2);
+        g.fillText("2.0k", 6, top + panelHeight - 5);
+
+        g.strokeStyle = "rgba(224, 173, 90, 0.2)";
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(labelWidth, top);
+        g.lineTo(screen.width, top);
+        g.stroke();
+
+        for (let line = 1; line < 4; line++) {
+            const y = top + panelHeight * line / 4;
+            g.strokeStyle = "rgba(224, 173, 90, 0.12)";
+            g.beginPath();
+            g.moveTo(labelWidth, y);
+            g.lineTo(screen.width, y);
+            g.stroke();
+        }
+    }
+
+    g.strokeStyle = "#59452b";
+    g.beginPath();
+    g.moveTo(0, panelHeight);
+    g.lineTo(screen.width, panelHeight);
+    g.moveTo(0, panelHeight * 2);
+    g.lineTo(screen.width, panelHeight * 2);
+    g.stroke();
+}
+
 function drawSpectrogram(timestamp) {
     if (!ctx || ctx.state !== "running") {
         animationFrame = null;
@@ -282,27 +370,23 @@ function drawSpectrogram(timestamp) {
         g.drawImage(screen, -n, 0);
         const data = new Uint8Array(analyser.frequencyBinCount);
         analyser.getByteFrequencyData(data);
+        const panelHeight = screen.height / 3;
+        const labelWidth = 52;
+        const plotHeight = panelHeight;
         for (let x = screen.width - n; x < screen.width; x++) {
-            for (let y = 0; y < screen.height; y++) {
-                const f = 5700 - (y / 159) * 3900;
-                const bin = Math.round(f * analyser.fftSize / ctx.sampleRate);
-                const v = data[bin] / 255;
-                let r, green, b;
-                if (v < 0.5) {
-                    const t = v * 2;
-                    r = 12 + (115 - 12) * t;
-                    green = 8 + (62 - 8) * t;
-                    b = 3 + (18 - 3) * t;
-                } else {
-                    const t = (v - 0.5) * 2;
-                    r = 115 + (255 - 115) * t;
-                    green = 62 + (196 - 62) * t;
-                    b = 18 + (90 - 18) * t;
+            for (let panel = 0; panel < 3; panel++) {
+                for (let y = 0; y < plotHeight; y++) {
+                    const position = y / (plotHeight - 1);
+                    const frequency = getPanelFrequency(panel, position);
+                    const bin = Math.round(frequency * analyser.fftSize / ctx.sampleRate);
+                    const value = data[bin] / 255;
+                    const color = getSpectrogramColor(value);
+                    g.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
+                    g.fillRect(x, panel * panelHeight + y, 1, 1);
                 }
-                g.fillStyle = `rgb(${Math.round(r)},${Math.round(green)},${Math.round(b)})`;
-                g.fillRect(x, y, 1, 1);
             }
         }
+        drawSpectrogramGuides();
     }
     animationFrame = requestAnimationFrame(drawSpectrogram);
 }
@@ -442,6 +526,7 @@ function updateTransmitButton() {
 updateFoundCount();
 updateHiddenStation();
 updateTuning();
+drawSpectrogramGuides();
 
 function updateBarrelDistortion() {
     const width = crtViewport.clientWidth;
