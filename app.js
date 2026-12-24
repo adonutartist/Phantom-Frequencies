@@ -26,6 +26,8 @@ const screen = document.getElementById("screen");
 const g = screen.getContext("2d");
 const powerButton = document.getElementById("power");
 const dial = document.getElementById("dial");
+const scaleTicks = document.getElementById("scaleTicks");
+const scaleLabels = document.getElementById("scaleLabels");
 const freqReadout = document.getElementById("freqReadout");
 const signalMeter = document.getElementById("signal");
 const foundCount = document.getElementById("foundCount");
@@ -59,6 +61,24 @@ let foundStations = new Set();
 let lockTimer = null;
 let lockedStationId = null;
 let transmissionCount = Number(localStorage.getItem("phantomTransmissionCount") || 0);
+
+for (let frequency = 87.5; frequency <= 108.001; frequency += 0.1) {
+    const tick = document.createElement("span");
+    const value = Math.round(frequency * 10) / 10;
+    const position = (value - 87.5) / (108 - 87.5) * 100;
+    tick.style.position = "absolute";
+    tick.style.left = `${position}%`;
+    tick.style.height = Number.isInteger(value) ? "18px" : Number.isInteger(value * 2) ? "12px" : "7px";
+    tick.style.width = "1px";
+    tick.style.background = Number.isInteger(value) ? "#e0ad5a" : Number.isInteger(value * 2) ? "#796747" : "#59452b";
+    scaleTicks.appendChild(tick);
+}
+
+for (let frequency = 88; frequency <= 108; frequency += 4) {
+    const label = document.createElement("span");
+    label.textContent = frequency.toFixed(1);
+    scaleLabels.appendChild(label);
+}
 
 if (!Number.isInteger(transmissionCount) || transmissionCount < 0) {
     transmissionCount = 0;
@@ -270,14 +290,15 @@ function updateTuning() {
 function getPanelFrequency(panel, position) {
     const displayLow = 2000;
     const displayHigh = 5500;
+    const stretchedPosition = Math.pow(position, 2.6);
     if (panel === 0) {
         const minMel = 2595 * Math.log10(1 + displayLow / 700);
         const maxMel = 2595 * Math.log10(1 + displayHigh / 700);
-        const mel = maxMel - position * (maxMel - minMel);
+        const mel = maxMel - stretchedPosition * (maxMel - minMel);
         return 700 * (Math.pow(10, mel / 2595) - 1);
     }
     if (panel === 1) {
-        return displayHigh * Math.pow(displayLow / displayHigh, position);
+        return displayHigh * Math.pow(displayLow / displayHigh, stretchedPosition);
     }
     return displayHigh - position * (displayHigh - displayLow);
 }
@@ -393,7 +414,8 @@ function drawSpectrogram(timestamp) {
                     const verticalPosition = y / (plotHeight - 1);
                     const frequency = getPanelFrequency(panel, verticalPosition);
                     const bin = Math.round(frequency * analyser.fftSize / ctx.sampleRate);
-                    const blurRadius = Math.round(2 + Math.pow(1 - verticalPosition, 2) * 55);
+                    const blurStrength = panel === 0 ? 90 : panel === 1 ? 70 : 55;
+                    const blurRadius = Math.round(2 + Math.pow(1 - verticalPosition, 2) * blurStrength);
                     const rawValue = getBlurredValue(data, bin, blurRadius);
                     const value = Math.min(1, Math.pow(rawValue, 0.7));
                     const color = getSpectrogramColor(value);
