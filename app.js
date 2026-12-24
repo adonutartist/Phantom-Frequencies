@@ -407,6 +407,7 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
     const innerRadius = size * 0.28;
     const rings = 28;
     const points = 240;
+    const audio = getSpeakerLevel(data);
     speakerContext.clearRect(0, 0, size, size);
     speakerContext.save();
     speakerContext.translate(center, center);
@@ -424,13 +425,11 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
         speakerContext.beginPath();
         for (let i = 0; i <= points; i++) {
             const angle = i / points * Math.PI * 2;
-            const frequency = LOW + (i / points) * (HIGH - LOW);
-            const bin = speakerAnalyser && ctx ? Math.floor(frequency * speakerAnalyser.fftSize / ctx.sampleRate) : 0;
-            const audio = data && speakerAnalyser ? data[bin] / 255 : 0;
             const petals =
                 Math.sin(angle * 5 + time / 850 + side * 0.2) * 0.55 +
                 Math.sin(angle * 3 - time / 1100) * 0.2;
-            const movement = petals * 5 + audio * 9;
+            const local = 0.65 + 0.35 * Math.sin(angle * 7 + time / 300);
+            const movement = petals * (5 + audio * 18 * local) + audio * 4 * local;
             const radius = baseRadius + movement * fade + Math.sin(angle * 2 + time / 700) * 1.5;
             const x = Math.cos(angle) * radius;
             const y = Math.sin(angle) * radius;
@@ -465,13 +464,19 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
     speakerContext.restore();
 }
 
-function audioGlow(data) {
-    if (!data) return 0;
-    let total = 0;
-    for (let i = 0; i < 40; i++) {
-        total += data[i];
+function getSpeakerLevel(data) {
+    if (!data || !speakerAnalyser || !ctx) return 0;
+    const start = Math.floor(LOW * speakerAnalyser.fftSize / ctx.sampleRate);
+    const end = Math.ceil(HIGH * speakerAnalyser.fftSize / ctx.sampleRate);
+    let peak = 0;
+    for (let i = start; i <= end; i++) {
+        peak = Math.max(peak, data[i]);
     }
-    return Math.min(8, total / 40 / 255 * 8);
+    return Math.min(1, Math.max(0, (peak - 20) / 180));
+}
+
+function audioGlow(data) {
+    return getSpeakerLevel(data) * 8;
 }
 
 function drawSpectrogram(timestamp) {
