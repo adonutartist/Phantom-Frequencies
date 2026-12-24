@@ -424,8 +424,9 @@ function drawSpeaker(canvas, speakerContext, data, time, side) {
         speakerContext.beginPath();
         for (let i = 0; i <= points; i++) {
             const angle = i / points * Math.PI * 2;
-            const bin = Math.min(data ? data.length - 1 : 0, 2 + Math.floor(i / points * 90));
-            const audio = data ? data[bin] / 255 : 0;
+            const frequency = LOW + (i / points) * (HIGH - LOW);
+            const bin = speakerAnalyser && ctx ? Math.floor(frequency * speakerAnalyser.fftSize / ctx.sampleRate) : 0;
+            const audio = data && speakerAnalyser ? data[bin] / 255 : 0;
             const petals =
                 Math.sin(angle * 5 + time / 850 + side * 0.2) * 0.55 +
                 Math.sin(angle * 3 - time / 1100) * 0.2;
