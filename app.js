@@ -45,6 +45,8 @@ const builtInStationIds = ["hello", "i-see-you", "merry-xmas"];
 const crtViewport = document.getElementById("crtViewport");
 const barrelFilter = document.getElementById("barrelDistortion");
 const barrelMap = document.getElementById("barrelMap");
+const scaleMin = Number(dial.min);
+const scaleMax = Number(dial.max);
 
 let ctx;
 let analyser;
@@ -62,21 +64,25 @@ let lockTimer = null;
 let lockedStationId = null;
 let transmissionCount = Number(localStorage.getItem("phantomTransmissionCount") || 0);
 
-for (let frequency = 87.5; frequency <= 108.001; frequency += 0.1) {
+for (let i = 0; i <= Math.round((scaleMax - scaleMin) * 10); i++) {
+    const frequency = Math.round((scaleMin + i / 10) * 10) / 10;
+    const position = i / Math.round((scaleMax - scaleMin) * 10) * 100;
     const tick = document.createElement("span");
-    const value = Math.round(frequency * 10) / 10;
-    const position = (value - 87.5) / (108 - 87.5) * 100;
     tick.style.position = "absolute";
     tick.style.left = `${position}%`;
-    tick.style.height = Number.isInteger(value) ? "18px" : Number.isInteger(value * 2) ? "12px" : "7px";
+    tick.style.height = Number.isInteger(frequency) ? "18px" : Number.isInteger(frequency * 2) ? "12px" : "7px";
     tick.style.width = "1px";
-    tick.style.background = Number.isInteger(value) ? "#e0ad5a" : Number.isInteger(value * 2) ? "#796747" : "#59452b";
+    tick.style.background = Number.isInteger(frequency) ? "#e0ad5a" : Number.isInteger(frequency * 2) ? "#796747" : "#59452b";
     scaleTicks.appendChild(tick);
 }
 
-for (let frequency = 88; frequency <= 108; frequency += 4) {
+for (let frequency = 88; frequency <= 108; frequency += 2) {
     const label = document.createElement("span");
+    const position = (frequency - scaleMin) / (scaleMax - scaleMin) * 100;
     label.textContent = frequency.toFixed(1);
+    label.style.position = "absolute";
+    label.style.left = `${position}%`;
+    label.style.transform = "translateX(-50%)";
     scaleLabels.appendChild(label);
 }
 

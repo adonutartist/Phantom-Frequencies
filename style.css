@@ -55,15 +55,10 @@ canvas {
 #scaleTicks {
     position: absolute;
     top: 22px;
-    left: 0;
-    right: 0;
+    left: 9px;
+    right: 9px;
     height: 18px;
     pointer-events: none;
-    background:
-        linear-gradient(to right, #e0ad5a 1px, transparent 1px) 0 0 / 4.878% 18px,
-        linear-gradient(to right, #796747 1px, transparent 1px) 0 0 / 2.439% 12px,
-        linear-gradient(to right, #59452b 1px, transparent 1px) 0 0 / 0.4878% 7px;
-    background-repeat: repeat-x;
 }
 #dial {
     position: absolute;
@@ -95,7 +90,6 @@ canvas {
     filter: drop-shadow(0 0 4px rgba(224, 173, 90, 0.7));
 }
 #dial::-moz-range-thumb {
-    transform: translateY(-7px);
     width: 0;
     height: 0;
     border: none;
@@ -104,15 +98,14 @@ canvas {
     border-top: 13px solid #e0ad5a;
     border-radius: 0;
     background: transparent;
-    filter: drop-shadow(0 0 4px rgba(224, 173, 90, 0.7));
+    transform: translateY(-7px);
 }
 #scaleLabels {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 9px;
+    right: 9px;
     bottom: 0;
-    display: flex;
-    justify-content: space-between;
+    height: 14px;
     color: #a58a5c;
     font-size: 11px;
     letter-spacing: 1px;
