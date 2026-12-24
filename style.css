@@ -47,6 +47,14 @@ canvas {
     height: 18px;
     accent-color: #00f5ff;
 }
+#foundCount {
+    color: #00f5ff;
+    letter-spacing: 2px;
+}
+#lockStatus {
+    color: #762cff;
+    letter-spacing: 2px;
+}
 button {
     min-height: 44px;
     margin-top: 8px;

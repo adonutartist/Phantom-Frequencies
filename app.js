@@ -13,6 +13,9 @@ const powerButton = document.getElementById("power");
 const dial = document.getElementById("dial");
 const freqReadout = document.getElementById("freqReadout");
 const signalMeter = document.getElementById("signal");
+const foundCount = document.getElementById("foundCount");
+const lockStatus = document.getElementById("lockStatus");
+
 let ctx;
 let analyser;
 let master;
@@ -24,6 +27,94 @@ let currentStation = null;
 let animationFrame = null;
 let lastFrame = 0;
 let pixelAccumulator = 0;
+let foundStations = new Set();
+let lockTimer = null;
+let lockedStationId = null;
+
+try {
+    const saved = JSON.parse(localStorage.getItem("ghostFrequenciesFound") || "[]");
+    if (Array.isArray(saved)) {
+        foundStations = new Set(
+            saved.filter(id =>
+                stations.some(station => station.id === id)
+            )
+        );
+    }
+} catch (error) {
+    foundStations = new Set();
+}
+
+function updateFoundCount() {
+    foundCount.textContent = `SIGNALS FOUND: ${foundStations.size}`;
+}
+
+function saveFoundStations() {
+    try {
+        localStorage.setItem(
+            "ghostFrequenciesFound",
+            JSON.stringify([...foundStations])
+        );
+    } catch (error) {
+    }
+}
+
+function updateHiddenStation() {
+    if (foundStations.size >= 3 && !stations.some(station => station.id === "nemo")) {
+        stations.push({
+            id: "nemo",
+            freq: 87.5,
+            text: "NEMO SEES U",
+            hidden: true
+        });
+    }
+}
+
+function clearLockTimer() {
+    if (lockTimer !== null) {
+        clearTimeout(lockTimer);
+        lockTimer = null;
+    }
+    lockedStationId = null;
+}
+
+function markStationFound(station) {
+    if (station.hidden || foundStations.has(station.id)) return;
+    foundStations.add(station.id);
+    saveFoundStations();
+    updateFoundCount();
+    updateHiddenStation();
+    lockStatus.textContent = "SIGNAL FOUND";
+    updateTuning();
+}
+
+function updateLock(station, distance) {
+    if (!ctx || ctx.state !== "running" || distance >= 0.15) {
+        clearLockTimer();
+        lockStatus.textContent = "SEARCHING...";
+        return;
+    }
+    if (foundStations.has(station.id)) {
+        clearLockTimer();
+        lockStatus.textContent = "SIGNAL ALREADY FOUND";
+        return;
+    }
+    if (lockedStationId === station.id) return;
+    clearLockTimer();
+    lockedStationId = station.id;
+    lockStatus.textContent = "LOCKING...";
+    lockTimer = setTimeout(() => {
+        lockTimer = null;
+        if (!ctx || ctx.state !== "running") return;
+        const frequency = Number(dial.value);
+        const distance = Math.abs(frequency - station.freq);
+        if (distance < 0.15) {
+            markStationFound(station);
+        } else {
+            lockedStationId = null;
+            lockStatus.textContent = "SEARCHING...";
+        }
+    }, 3000);
+}
 
 function textToPixels(text) {
     const c = document.createElement("canvas");
@@ -50,7 +141,9 @@ function textToBuffer(ctx, text) {
     for (let x = 0; x < img.width; x++) {
         for (let y = 0; y < ROWS; y++) {
             if (img.data[(y * img.width + x) * 4 + 3] < 128) continue;
+
             const f = HIGH - (y / (ROWS - 1)) * (HIGH - LOW);
+
             for (let i = 0; i < per; i++) {
                 const n = x * per + i;
                 const env = Math.min(1, i / fade, (per - i) / fade);
@@ -117,7 +210,6 @@ function updateTuning() {
     let nearestDistance = Infinity;
     for (const station of stations) {
         const distance = Math.abs(frequency - station.freq);
-
         if (distance <= nearestDistance) {
             nearest = station;
             nearestDistance = distance;
@@ -134,6 +226,7 @@ function updateTuning() {
         }
     }
     currentStation = nearest;
+    updateLock(nearest, nearestDistance);
 }
 
 function drawSpectrogram(timestamp) {
@@ -183,6 +276,8 @@ async function togglePower() {
     }
     if (ctx.state === "running") {
         await ctx.suspend();
+        clearLockTimer();
+        lockStatus.textContent = "RADIO OFF";
         if (animationFrame !== null) {
             cancelAnimationFrame(animationFrame);
             animationFrame = null;
@@ -192,6 +287,7 @@ async function togglePower() {
     } else {
         await ctx.resume();
         powerButton.textContent = "POWER OFF";
+        updateTuning();
         animationFrame = requestAnimationFrame(drawSpectrogram);
     }
 }
@@ -199,4 +295,6 @@ async function togglePower() {
 dial.addEventListener("input", updateTuning);
 powerButton.addEventListener("click", togglePower);
 
+updateFoundCount();
+updateHiddenStation();
 updateTuning();
