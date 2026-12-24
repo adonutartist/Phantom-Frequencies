@@ -7,36 +7,44 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main>
-        <h1>Phantom Frequencies</h1>
-        <canvas id="screen" width="900" height="160"></canvas>
-        <section class="controls">
-            <div id="freqReadout">95.0 MHz</div>
-            <label for="dial">Frequency</label>
-            <input type="range" id="dial" min="87.5" max="108" step="0.1" value="95">
-            <label for="signal">Signal Strength</label>
-            <meter id="signal" min="0" max="1" value="0"></meter>
-            <div id="foundCount">Signals Found: 0</div>
-            <div id="lockStatus">Searching...</div>
-            <button id="power">POWER</button>
-            <button id="transmit" disabled>TRANSMIT — LOCKED</button>
-            <div id="transmitCount">TRANSMISSIONS REMAINING: 3</div>
-            <dialog id="transmitDialog">
-                <form id="transmitForm">
-                    <h2>TRANSMIT MESSAGE</h2>
-                    <label for="messageInput">Message (1–12 characters)</label>
-                    <input id="messageInput" type="text" maxlength="12" pattern="[A-Za-z0-9 !?.]{1,12}" required autocomplete="off">
-                    <label for="frequencyInput">Frequency (88.0–108.0 MHz)</label>
-                    <input id="frequencyInput" type="number" min="88" max="108" step="0.1" value="95.0" required>
-                    <div id="transmitStatus"></div>
-                    <div class="dialogButtons">
-                        <button type="submit" id="sendTransmission">SEND</button>
-                        <button type="button" id="closeTransmit">CANCEL</button>
-                    </div>
-                </form>
-            </dialog>
-        </section>
-    </main>
+    <svg id="crtFilters" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
+        <filter id="barrelDistortion" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
+            <feImage id="barrelMap" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"/>
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="420" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+    </svg>
+    <div id="crtViewport">
+        <main>
+            <h1>Phantom Frequencies</h1>
+            <canvas id="screen" width="900" height="160"></canvas>
+            <section class="controls">
+                <div id="freqReadout">95.0 MHz</div>
+                <label for="dial">Frequency</label>
+                <input type="range" id="dial" min="87.5" max="108" step="0.1" value="95">
+                <label for="signal">Signal Strength</label>
+                <meter id="signal" min="0" max="1" value="0"></meter>
+                <div id="foundCount">Signals Found: 0</div>
+                <div id="lockStatus">Searching...</div>
+                <button id="power">POWER</button>
+                <button id="transmit" disabled>TRANSMIT — LOCKED</button>
+                <div id="transmitCount">TRANSMISSIONS REMAINING: 3</div>
+                <dialog id="transmitDialog">
+                    <form id="transmitForm">
+                        <h2>TRANSMIT MESSAGE</h2>
+                        <label for="messageInput">Message (1–12 characters)</label>
+                        <input id="messageInput" type="text" maxlength="12" pattern="[A-Za-z0-9 !?.]{1,12}" required autocomplete="off">
+                        <label for="frequencyInput">Frequency (88.0–108.0 MHz)</label>
+                        <input id="frequencyInput" type="number" min="88" max="108" step="0.1" value="95.0" required>
+                        <div id="transmitStatus"></div>
+                        <div class="dialogButtons">
+                            <button type="submit" id="sendTransmission">SEND</button>
+                            <button type="button" id="closeTransmit">CANCEL</button>
+                        </div>
+                    </form>
+                </dialog>
+            </section>
+        </main>
+    </div>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script src="app.js"></script>

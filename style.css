@@ -2,12 +2,20 @@
     box-sizing: border-box;
 }
 body {
+    isolation: isolate;
     margin: 0;
     min-height: 100vh;
-    padding: 30px 16px;
+    padding: 0;
     background: #020817;
     color: #b8fff9;
     font-family: "Courier New", monospace;
+}
+#crtViewport {
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    padding: 30px 16px;
+    filter: url(#barrelDistortion);
 }
 main {
     width: 100%;
@@ -119,4 +127,54 @@ dialog input {
     color: #ff6666;
     font-size: 13px;
     overflow-wrap: anywhere;
+}
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.48) 0px,
+            rgba(0, 0, 0, 0.48) 2px,
+            transparent 2px,
+            transparent 4px
+        ),
+        radial-gradient(
+            ellipse at center,
+            transparent 0%,
+            transparent 28%,
+            rgba(0, 0, 0, 0.18) 48%,
+            rgba(0, 0, 0, 0.65) 75%,
+            rgba(0, 0, 0, 0.98) 100%
+        );
+}
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            ellipse at center,
+            rgba(0, 245, 255, 0.16),
+            rgba(118, 44, 255, 0.09) 50%,
+            transparent 85%
+        ),
+        linear-gradient(
+            90deg,
+            rgba(255, 0, 80, 0.12),
+            transparent 25%,
+            transparent 75%,
+            rgba(0, 245, 255, 0.12)
+        );
+    animation: crtFlicker 0.12s infinite;
+}
+@keyframes crtFlicker {
+    0% { opacity: 0.85; }
+    50% { opacity: 1; }
+    100% { opacity: 0.9; }
 }
