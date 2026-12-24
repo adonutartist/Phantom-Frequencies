@@ -102,18 +102,20 @@ function updateLock(station, distance) {
     clearLockTimer();
     lockedStationId = station.id;
     lockStatus.textContent = "LOCKING...";
+    startSignal(station);
+    const playbackDuration = textToPixels(station.text).width * COL * 1000;
     lockTimer = setTimeout(() => {
         lockTimer = null;
         if (!ctx || ctx.state !== "running") return;
         const frequency = Number(dial.value);
-        const distance = Math.abs(frequency - station.freq);
-        if (distance < 0.15) {
+        const currentDistance = Math.abs(frequency - station.freq);
+        if (currentDistance < 0.15 && currentStation.id === station.id) {
             markStationFound(station);
         } else {
             lockedStationId = null;
             lockStatus.textContent = "SEARCHING...";
         }
-    }, 3000);
+    }, playbackDuration);
 }
 
 function textToPixels(text) {
