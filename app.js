@@ -290,14 +290,14 @@ function drawSpectrogram(timestamp) {
                 let r, green, b;
                 if (v < 0.5) {
                     const t = v * 2;
-                    r = 2 + (118 - 2) * t;
-                    green = 8 + (44 - 8) * t;
-                    b = 23 + (255 - 23) * t;
+                    r = 12 + (115 - 12) * t;
+                    green = 8 + (62 - 8) * t;
+                    b = 3 + (18 - 3) * t;
                 } else {
                     const t = (v - 0.5) * 2;
-                    r = 118 * (1 - t);
-                    green = 44 + (245 - 44) * t;
-                    b = 255;
+                    r = 115 + (255 - 115) * t;
+                    green = 62 + (196 - 62) * t;
+                    b = 18 + (90 - 18) * t;
                 }
                 g.fillStyle = `rgb(${Math.round(r)},${Math.round(green)},${Math.round(b)})`;
                 g.fillRect(x, y, 1, 1);

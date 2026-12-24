@@ -6,8 +6,8 @@ body {
     margin: 0;
     min-height: 100vh;
     padding: 0;
-    background: #020817;
-    color: #b8fff9;
+    background: #100d08;
+    color: #d6c39a;
     font-family: "Courier New", monospace;
 }
 #crtViewport {
@@ -31,7 +31,7 @@ canvas {
     width: 100%;
     height: 220px;
     background: #000;
-    border: 1px solid #243c48;
+    border: 1px solid #59452b;
 }
 .controls {
     display: flex;
@@ -41,58 +41,58 @@ canvas {
     margin-top: 24px;
 }
 #freqReadout {
-    color: #00f5ff;
+    color: #e0ad5a;
     font-size: 28px;
     letter-spacing: 3px;
 }
 #dial {
     width: 100%;
-    accent-color: #00f5ff;
+    accent-color: #e0ad5a;
     cursor: pointer;
 }
 #signal {
     width: 100%;
     height: 18px;
-    accent-color: #00f5ff;
+    accent-color: #e0ad5a;
 }
 #foundCount {
-    color: #00f5ff;
+    color: #e0ad5a;
     letter-spacing: 2px;
 }
 #lockStatus {
-    color: #762cff;
+    color: #c58b45;
     letter-spacing: 2px;
 }
 button {
     min-height: 44px;
     margin-top: 8px;
     padding: 12px 28px;
-    background: #15232e;
-    color: #00f5ff;
-    border: 1px solid #00f5ff;
+    background: #211a10;
+    color: #e0ad5a;
+    border: 1px solid #e0ad5a;
     font-family: inherit;
     font-size: 16px;
     cursor: pointer;
 }
 button:hover {
-    background: #203744;
+    background: #342719;
 }
 button:disabled {
-    color: #53616a;
-    border-color: #53616a;
-    background: #101820;
+    color: #796747;
+    border-color: #796747;
+    background: #1b1710;
     cursor: not-allowed;
 }
 #transmitCount {
-    color: #b8fff9;
+    color: #d6c39a;
     letter-spacing: 2px;
 }
 dialog {
     width: min(420px, calc(100% - 32px));
     padding: 24px;
-    background: #101820;
-    color: #b8fff9;
-    border: 2px solid #00f5ff;
+    background: #1b1710;
+    color: #d6c39a;
+    border: 2px solid #e0ad5a;
     font-family: inherit;
 }
 dialog::backdrop {
@@ -111,9 +111,9 @@ dialog input {
     width: 100%;
     min-height: 44px;
     padding: 10px;
-    background: #020817;
-    color: #00f5ff;
-    border: 1px solid #53616a;
+    background: #100d08;
+    color: #e0ad5a;
+    border: 1px solid #796747;
     font-family: inherit;
     font-size: 16px;
 }
@@ -124,7 +124,7 @@ dialog input {
 }
 #transmitStatus {
     min-height: 20px;
-    color: #ff6666;
+    color: #d17b52;
     font-size: 13px;
     overflow-wrap: anywhere;
 }
@@ -146,9 +146,9 @@ body::before {
             ellipse at center,
             transparent 0%,
             transparent 28%,
-            rgba(0, 0, 0, 0.18) 48%,
-            rgba(0, 0, 0, 0.65) 75%,
-            rgba(0, 0, 0, 0.98) 100%
+            rgba(30, 19, 7, 0.18) 48%,
+            rgba(15, 9, 3, 0.65) 75%,
+            rgba(5, 3, 1, 0.98) 100%
         );
 }
 body::after {
@@ -160,16 +160,16 @@ body::after {
     background:
         radial-gradient(
             ellipse at center,
-            rgba(0, 245, 255, 0.16),
-            rgba(118, 44, 255, 0.09) 50%,
+            rgba(255, 174, 70, 0.13),
+            rgba(194, 117, 37, 0.07) 50%,
             transparent 85%
         ),
         linear-gradient(
             90deg,
-            rgba(255, 0, 80, 0.12),
+            rgba(255, 174, 70, 0.06),
             transparent 25%,
             transparent 75%,
-            rgba(0, 245, 255, 0.12)
+            rgba(255, 174, 70, 0.06)
         );
     animation: crtFlicker 0.12s infinite;
 }
