@@ -24,6 +24,10 @@ const stations = [
 ];
 const screen = document.getElementById("screen");
 const g = screen.getContext("2d");
+const leftSpeaker = document.getElementById("leftSpeaker");
+const rightSpeaker = document.getElementById("rightSpeaker");
+const leftSpeakerContext = leftSpeaker.getContext("2d");
+const rightSpeakerContext = rightSpeaker.getContext("2d");
 const powerButton = document.getElementById("power");
 const dial = document.getElementById("dial");
 const scaleTicks = document.getElementById("scaleTicks");
@@ -51,6 +55,8 @@ const specsOverlay = document.getElementById("specsOverlay");
 
 let ctx;
 let analyser;
+let speakerAnalyser;
+let speakerData;
 let master;
 let signalGain;
 let noiseGain;
@@ -254,11 +260,18 @@ function createAudio() {
     analyser.smoothingTimeConstant = 0;
     analyser.minDecibels = -80;
     analyser.maxDecibels = -20;
+    speakerAnalyser = ctx.createAnalyser();
+    speakerAnalyser.fftSize = 2048;
+    speakerAnalyser.smoothingTimeConstant = 0.75;
+    speakerAnalyser.minDecibels = -90;
+    speakerAnalyser.maxDecibels = -20;
+    speakerData = new Uint8Array(speakerAnalyser.frequencyBinCount);
     signalGain = ctx.createGain();
     noiseGain = ctx.createGain();
     master = ctx.createGain();
     master.gain.value = 0.5;
     signalGain.connect(analyser);
+    signalGain.connect(speakerAnalyser);
     noiseGain.connect(analyser);
     analyser.connect(master);
     master.connect(ctx.destination);
@@ -351,32 +364,25 @@ function getSpectrogramColor(value) {
 function drawSpectrogramGuides() {
     const panelHeight = screen.height / 3;
     const labelWidth = 52;
-
     g.fillStyle = "#100d08";
     g.fillRect(0, 0, labelWidth, screen.height);
-
     const names = ["MEL", "LOG", "LINEAR"];
-
     for (let panel = 0; panel < 3; panel++) {
         const top = panel * panelHeight;
-
         g.fillStyle = "#e0ad5a";
         g.font = "bold 13px monospace";
         g.fillText(names[panel], 6, top + 17);
-
         g.fillStyle = "#d6c39a";
         g.font = "11px monospace";
         g.fillText("5.5k", 6, top + 35);
         g.fillText("3.7k", 6, top + panelHeight / 2);
         g.fillText("2.0k", 6, top + panelHeight - 5);
-
         g.strokeStyle = "rgba(224, 173, 90, 0.2)";
         g.lineWidth = 1;
         g.beginPath();
         g.moveTo(labelWidth, top);
         g.lineTo(screen.width, top);
         g.stroke();
-
         for (let line = 1; line < 4; line++) {
             const y = top + panelHeight * line / 4;
             g.strokeStyle = "rgba(224, 173, 90, 0.12)";
@@ -386,7 +392,6 @@ function drawSpectrogramGuides() {
             g.stroke();
         }
     }
-
     g.strokeStyle = "#59452b";
     g.beginPath();
     g.moveTo(0, panelHeight);
@@ -394,6 +399,59 @@ function drawSpectrogramGuides() {
     g.moveTo(0, panelHeight * 2);
     g.lineTo(screen.width, panelHeight * 2);
     g.stroke();
+}
+
+function drawSpeaker(canvas, speakerContext, data, time, side) {
+    const size = canvas.width;
+    const center = size / 2;
+    const radius = 48;
+    speakerContext.clearRect(0, 0, size, size);
+    speakerContext.save();
+    speakerContext.translate(center, center);
+    speakerContext.strokeStyle = "#59452b";
+    speakerContext.lineWidth = 2;
+    speakerContext.beginPath();
+    speakerContext.arc(0, 0, radius, 0, Math.PI * 2);
+    speakerContext.stroke();
+    speakerContext.strokeStyle = "#a07842";
+    speakerContext.lineWidth = 1;
+    speakerContext.beginPath();
+    speakerContext.arc(0, 0, radius - 4, 0, Math.PI * 2);
+    speakerContext.stroke();
+    const bars = 64;
+    for (let i = 0; i < bars; i++) {
+        const angle = (i / bars) * Math.PI * 2;
+        const bin = Math.floor(3 + i / bars * 300);
+        const value = data ? data[bin] / 255 : 0;
+        const amplitude = Math.pow(value, 0.8);
+        const idle = Math.sin(time / 500 + i * 0.2) * 1.5;
+        const length = 3 + amplitude * 19 + idle;
+        const inner = 27;
+        const outer = inner + length;
+        speakerContext.strokeStyle = `rgba(224, 173, 90, ${0.35 + amplitude * 0.65})`;
+        speakerContext.lineWidth = 1.5;
+        speakerContext.beginPath();
+        speakerContext.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+        speakerContext.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+        speakerContext.stroke();
+    }
+    speakerContext.fillStyle = "#211a10";
+    speakerContext.strokeStyle = "#a07842";
+    speakerContext.lineWidth = 2;
+    speakerContext.beginPath();
+    speakerContext.arc(0, 0, 25, 0, Math.PI * 2);
+    speakerContext.fill();
+    speakerContext.stroke();
+    speakerContext.strokeStyle = "rgba(224, 173, 90, 0.45)";
+    speakerContext.lineWidth = 1;
+    speakerContext.beginPath();
+    speakerContext.arc(0, 0, 19, 0, Math.PI * 2);
+    speakerContext.stroke();
+    speakerContext.fillStyle = "#59452b";
+    speakerContext.beginPath();
+    speakerContext.arc(0, 0, 5, 0, Math.PI * 2);
+    speakerContext.fill();
+    speakerContext.restore();
 }
 
 function drawSpectrogram(timestamp) {
@@ -405,6 +463,9 @@ function drawSpectrogram(timestamp) {
     if (!lastFrame) lastFrame = timestamp;
     const elapsed = (timestamp - lastFrame) / 1000;
     lastFrame = timestamp;
+    speakerAnalyser.getByteFrequencyData(speakerData);
+    drawSpeaker(leftSpeaker, leftSpeakerContext, speakerData, timestamp, 0);
+    drawSpeaker(rightSpeaker, rightSpeakerContext, speakerData, timestamp, 1);
     pixelAccumulator += elapsed * 70;
     const n = Math.floor(pixelAccumulator);
     pixelAccumulator -= n;
@@ -568,6 +629,8 @@ function updateTransmitButton() {
     transmitCountDisplay.textContent = `TRANSMISSIONS REMAINING: ${remaining}`;
 }
 
+drawSpeaker(leftSpeaker, leftSpeakerContext, null, 0, 0);
+drawSpeaker(rightSpeaker, rightSpeakerContext, null, 0, 1);
 updateFoundCount();
 updateHiddenStation();
 updateTuning();
