@@ -40,6 +40,9 @@ const transmitStatus = document.getElementById("transmitStatus");
 const sendTransmissionButton = document.getElementById("sendTransmission");
 const closeTransmitButton = document.getElementById("closeTransmit");
 const builtInStationIds = ["hello", "i-see-you", "merry-xmas"];
+const crtViewport = document.getElementById("crtViewport");
+const barrelFilter = document.getElementById("barrelDistortion");
+const barrelMap = document.getElementById("barrelMap");
 
 let ctx;
 let analyser;
@@ -439,3 +442,44 @@ function updateTransmitButton() {
 updateFoundCount();
 updateHiddenStation();
 updateTuning();
+
+function updateBarrelDistortion() {
+    const width = crtViewport.clientWidth;
+    const height = crtViewport.scrollHeight;
+    const size = 1024;
+    const strength = 0.09;
+    const scale = 650;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const mapContext = canvas.getContext("2d");
+    const image = mapContext.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+        const ny = (y / (size - 1)) * 2 - 1;
+        for (let x = 0; x < size; x++) {
+            const nx = (x / (size - 1)) * 2 - 1;
+            const distance = nx * nx + ny * ny;
+            const displacement = strength * distance;
+            const dx = nx * displacement * width / 2;
+            const dy = ny * displacement * height / 2;
+            const index = (y * size + x) * 4;
+
+            image.data[index] = Math.max(0, Math.min(255, 128 + dx / scale * 255));
+            image.data[index + 1] = Math.max(0, Math.min(255, 128 + dy / scale * 255));
+            image.data[index + 2] = 128;
+            image.data[index + 3] = 255;
+        }
+    }
+    mapContext.putImageData(image, 0, 0);
+    barrelFilter.setAttribute("x", -scale / 2);
+    barrelFilter.setAttribute("y", -scale / 2);
+    barrelFilter.setAttribute("width", width + scale);
+    barrelFilter.setAttribute("height", height + scale);
+    barrelMap.setAttribute("width", width);
+    barrelMap.setAttribute("height", height);
+    barrelMap.setAttribute("href", canvas.toDataURL());
+}
+
+window.addEventListener("resize", updateBarrelDistortion);
+window.addEventListener("load", updateBarrelDistortion);
+updateBarrelDistortion();

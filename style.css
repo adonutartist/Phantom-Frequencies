@@ -15,7 +15,7 @@ body {
     width: 100%;
     min-height: 100vh;
     padding: 30px 16px;
-    filter: url(#barrelDistortion);
+
 }
 main {
     width: 100%;
