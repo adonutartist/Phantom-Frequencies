@@ -27,18 +27,22 @@ h1 {
     letter-spacing: 4px;
 }
 canvas {
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
     display: block;
-    width: 100%;
+    width: calc(100vw - 32px);
     height: 480px;
+    max-width: none;
     background: #000;
     border: 1px solid #59452b;
 }
 .controls {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 24px;
+    align-items: stretch;
+    gap: 8px;
+    margin-top: 16px;
 }
 #freqReadout {
     color: #e0ad5a;
@@ -237,4 +241,15 @@ body::after {
     0% { opacity: 0.85; }
     50% { opacity: 1; }
     100% { opacity: 0.9; }
+}
+.buttonRow {
+    display: flex;
+    width: 100%;
+    gap: 12px;
+}
+.buttonRow button {
+    flex: 1;
+    min-width: 0;
+    margin-top: 4px;
+    padding: 10px 8px;
 }
