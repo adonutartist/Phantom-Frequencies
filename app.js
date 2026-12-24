@@ -51,7 +51,8 @@ try {
     if (Array.isArray(saved)) {
         foundStations = new Set(
             saved.filter(id =>
-                stations.some(station => station.id === id)
+                stations.some(station => station.id === id) ||
+                (typeof id === "string" && id.startsWith("visitor-"))
             )
         );
     }
@@ -311,6 +312,29 @@ async function togglePower() {
 
 dial.addEventListener("input", updateTuning);
 powerButton.addEventListener("click", togglePower);
+
+database.ref("transmissions").limitToLast(100).on("child_added", snapshot => {
+    const transmission = snapshot.val();
+    const id = `visitor-${snapshot.key}`;
+    if (
+        !transmission ||
+        typeof transmission.text !== "string" ||
+        !/^[A-Z0-9 !?.]{1,12}$/.test(transmission.text) ||
+        typeof transmission.freq !== "number" ||
+        transmission.freq < 88 ||
+        transmission.freq > 108 ||
+        stations.some(station => station.id === id)
+    ) {
+        return;
+    }
+    stations.push({
+        id,
+        freq: transmission.freq,
+        text: transmission.text
+    });
+    updateHiddenStation();
+    updateTuning();
+});
 
 updateFoundCount();
 updateHiddenStation();
