@@ -19,6 +19,22 @@
             <div id="foundCount">Signals Found: 0</div>
             <div id="lockStatus">Searching...</div>
             <button id="power">POWER</button>
+            <button id="transmit" disabled>TRANSMIT — LOCKED</button>
+            <div id="transmitCount">TRANSMISSIONS REMAINING: 3</div>
+            <dialog id="transmitDialog">
+                <form id="transmitForm">
+                    <h2>TRANSMIT MESSAGE</h2>
+                    <label for="messageInput">Message (1–12 characters)</label>
+                    <input id="messageInput" type="text" maxlength="12" pattern="[A-Za-z0-9 !?.]{1,12}" required autocomplete="off">
+                    <label for="frequencyInput">Frequency (88.0–108.0 MHz)</label>
+                    <input id="frequencyInput" type="number" min="88" max="108" step="0.1" value="95.0" required>
+                    <div id="transmitStatus"></div>
+                    <div class="dialogButtons">
+                        <button type="submit" id="sendTransmission">SEND</button>
+                        <button type="button" id="closeTransmit">CANCEL</button>
+                    </div>
+                </form>
+            </dialog>
         </section>
     </main>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

@@ -30,6 +30,16 @@ const freqReadout = document.getElementById("freqReadout");
 const signalMeter = document.getElementById("signal");
 const foundCount = document.getElementById("foundCount");
 const lockStatus = document.getElementById("lockStatus");
+const transmitButton = document.getElementById("transmit");
+const transmitCountDisplay = document.getElementById("transmitCount");
+const transmitDialog = document.getElementById("transmitDialog");
+const transmitForm = document.getElementById("transmitForm");
+const messageInput = document.getElementById("messageInput");
+const frequencyInput = document.getElementById("frequencyInput");
+const transmitStatus = document.getElementById("transmitStatus");
+const sendTransmissionButton = document.getElementById("sendTransmission");
+const closeTransmitButton = document.getElementById("closeTransmit");
+const builtInStationIds = ["hello", "i-see-you", "merry-xmas"];
 
 let ctx;
 let analyser;
@@ -45,6 +55,11 @@ let pixelAccumulator = 0;
 let foundStations = new Set();
 let lockTimer = null;
 let lockedStationId = null;
+let transmissionCount = Number(localStorage.getItem("phantomTransmissionCount") || 0);
+
+if (!Number.isInteger(transmissionCount) || transmissionCount < 0) {
+    transmissionCount = 0;
+}
 
 try {
     const saved = JSON.parse(localStorage.getItem("ghostFrequenciesFound") || "[]");
@@ -62,6 +77,7 @@ try {
 
 function updateFoundCount() {
     foundCount.textContent = `SIGNALS FOUND: ${foundStations.size}`;
+    updateTransmitButton();
 }
 
 function saveFoundStations() {
@@ -310,8 +326,78 @@ async function togglePower() {
     }
 }
 
+function openTransmitDialog() {
+    transmitStatus.textContent = "";
+    messageInput.value = "";
+    frequencyInput.value = "95.0";
+    transmitDialog.showModal();
+    messageInput.focus();
+}
+
+async function sendTransmission(event) {
+    event.preventDefault();
+    if (transmissionCount >= 3) {
+        transmitStatus.textContent = "TRANSMISSION LIMIT REACHED";
+        updateTransmitButton();
+        return;
+    }
+    if (!builtInStationIds.every(id => foundStations.has(id))) {
+        transmitStatus.textContent = "FIND ALL THREE NORMAL STATIONS FIRST";
+        return;
+    }
+    const message = messageInput.value.trim().toUpperCase();
+    const frequency = Number(frequencyInput.value);
+    if (!/^[A-Z0-9 !?.]{1,12}$/.test(message)) {
+        transmitStatus.textContent = "INVALID MESSAGE";
+        return;
+    }
+    if (!Number.isFinite(frequency) || frequency < 88 || frequency > 108) {
+        transmitStatus.textContent = "FREQUENCY MUST BE 88.0–108.0";
+        return;
+    }
+    if (Math.round(frequency * 10) !== frequency * 10) {
+        transmitStatus.textContent = "USE ONE DECIMAL PLACE";
+        return;
+    }
+    sendTransmissionButton.disabled = true;
+    transmitStatus.textContent = "CHECKING FREQUENCY...";
+    try {
+        const snapshot = await database.ref("transmissions").once("value");
+        const existing = snapshot.val() || {};
+        const occupied =
+            stations.some(station => Math.abs(station.freq - frequency) < 0.5) ||
+            Object.values(existing).some(transmission =>
+                transmission &&
+                typeof transmission.freq === "number" &&
+                Math.abs(transmission.freq - frequency) < 0.5
+            );
+        if (occupied) {
+            transmitStatus.textContent = "STATION ALREADY OCCUPIED";
+            return;
+        }
+        await database.ref("transmissions").push({
+            text: message,
+            freq: frequency,
+            time: firebase.database.ServerValue.TIMESTAMP
+        });
+        transmissionCount++;
+        localStorage.setItem("phantomTransmissionCount", transmissionCount);
+        updateTransmitButton();
+        transmitStatus.textContent = `SENT ON ${frequency.toFixed(1)} MHz`;
+        transmitDialog.close();
+    } catch (error) {
+        console.error("Transmission failed:", error);
+        transmitStatus.textContent = "TRANSMISSION FAILED. TRY AGAIN.";
+    } finally {
+        sendTransmissionButton.disabled = false;
+    }
+}
+
 dial.addEventListener("input", updateTuning);
 powerButton.addEventListener("click", togglePower);
+transmitButton.addEventListener("click", openTransmitDialog);
+transmitForm.addEventListener("submit", sendTransmission);
+closeTransmitButton.addEventListener("click", () => transmitDialog.close());
 
 database.ref("transmissions").limitToLast(100).on("child_added", snapshot => {
     const transmission = snapshot.val();
@@ -335,6 +421,20 @@ database.ref("transmissions").limitToLast(100).on("child_added", snapshot => {
     updateHiddenStation();
     updateTuning();
 });
+
+function updateTransmitButton() {
+    const allFound = builtInStationIds.every(id => foundStations.has(id));
+    const remaining = Math.max(0, 3 - transmissionCount);
+    transmitButton.disabled = !allFound || remaining === 0;
+    if (!allFound) {
+        transmitButton.textContent = "TRANSMIT LOCKED";
+    } else if (remaining === 0) {
+        transmitButton.textContent = "TRANSMIT LIMIT REACHED";
+    } else {
+        transmitButton.textContent = "TRANSMIT";
+    }
+    transmitCountDisplay.textContent = `TRANSMISSIONS REMAINING: ${remaining}`;
+}
 
 updateFoundCount();
 updateHiddenStation();
