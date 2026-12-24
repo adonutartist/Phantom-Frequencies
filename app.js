@@ -266,7 +266,6 @@ function updateTuning() {
     updateLock(nearest, nearestDistance);
 }
 
-
 function getPanelFrequency(panel, position) {
     if (panel === 0) {
         const minMel = 2595 * Math.log10(1 + LOW / 700);
@@ -278,6 +277,18 @@ function getPanelFrequency(panel, position) {
         return HIGH * Math.pow(LOW / HIGH, position);
     }
     return HIGH - position * (HIGH - LOW);
+}
+
+function getBlurredValue(data, bin, radius) {
+    let total = 0;
+    let weightTotal = 0;
+    for (let offset = -radius; offset <= radius; offset++) {
+        const index = Math.max(0, Math.min(data.length - 1, bin + offset));
+        const weight = radius + 1 - Math.abs(offset);
+        total += data[index] * weight;
+        weightTotal += weight;
+    }
+    return total / weightTotal / 255;
 }
 
 function getSpectrogramColor(value) {
@@ -376,10 +387,12 @@ function drawSpectrogram(timestamp) {
         for (let x = screen.width - n; x < screen.width; x++) {
             for (let panel = 0; panel < 3; panel++) {
                 for (let y = 0; y < plotHeight; y++) {
-                    const position = y / (plotHeight - 1);
+                    const verticalPosition = y / (plotHeight - 1);
+                    const position = Math.pow(verticalPosition, 1.8);
                     const frequency = getPanelFrequency(panel, position);
                     const bin = Math.round(frequency * analyser.fftSize / ctx.sampleRate);
-                    const value = data[bin] / 255;
+                    const blurRadius = Math.round((1 - verticalPosition) * 7);
+                    const value = getBlurredValue(data, bin, blurRadius);
                     const color = getSpectrogramColor(value);
                     g.fillStyle = `rgb(${color[0]}, ${color[1]}, ${color[2]})`;
                     g.fillRect(x, panel * panelHeight + y, 1, 1);
