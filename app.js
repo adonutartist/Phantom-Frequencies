@@ -47,6 +47,7 @@ const barrelFilter = document.getElementById("barrelDistortion");
 const barrelMap = document.getElementById("barrelMap");
 const scaleMin = Number(dial.min);
 const scaleMax = Number(dial.max);
+const specsOverlay = document.getElementById("specsOverlay");
 
 let ctx;
 let analyser;
@@ -612,3 +613,7 @@ function updateBarrelDistortion() {
 window.addEventListener("resize", updateBarrelDistortion);
 window.addEventListener("load", updateBarrelDistortion);
 updateBarrelDistortion();
+
+document.getElementById("wearSpecs").addEventListener("click", () => {
+    specsOverlay.hidden = true;
+});

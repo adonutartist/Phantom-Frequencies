@@ -253,3 +253,51 @@ body::after {
     margin-top: 4px;
     padding: 10px 8px;
 }
+#specsOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+#specsOverlay[hidden] {
+    display: none;
+}
+#wearSpecs {
+    min-width: 190px;
+    padding: 16px 24px;
+    margin: 0;
+    background: #211a10;
+    color: #e0ad5a;
+    border: 2px solid #e0ad5a;
+    font-size: 17px;
+    letter-spacing: 2px;
+    box-shadow: 0 0 24px rgba(224, 173, 90, 0.25);
+    filter: blur(2px);
+}
+h1 {
+    text-align: center;
+}
+.speakerRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    width: 100%;
+}
+#frequencyScale {
+    flex: 1;
+    min-width: 0;
+}
+.speaker {
+    flex: 0 0 112px;
+    width: 112px;
+    height: 112px;
+    background: transparent;
+    border: none;
+    position: static;
+    transform: none;
+}
