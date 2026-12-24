@@ -1,3 +1,18 @@
+const firebaseConfig = {
+    apiKey: "AIzaSyD3ioHmptq7krh8fihMcYdiBZaUufnlp1o",
+    authDomain: "phantom-frequencies.firebaseapp.com",
+    databaseURL: "https://phantom-frequencies-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "phantom-frequencies",
+    storageBucket: "phantom-frequencies.firebasestorage.app",
+    messagingSenderId: "246115402465",
+    appId: "1:246115402465:web:53d4eda84a6fdf4ba56da0"
+};
+firebase.initializeApp(firebaseConfig);
+const database = firebase.database();
+database.ref(".info/connected").on("value", snapshot => {
+    console.log(snapshot.val() ? "Firebase connected" : "Firebase disconnected");
+});
+
 const ROWS = 24;
 const COL = 0.08;
 const LOW = 2000;
